@@ -1,0 +1,12 @@
+<?php
+/**
+ * Hyvä cart totals renderer for the gift wrapping fee (total code: mindzer_giftwrap).
+ * Follows the same pattern as Hyvä's Magento_Checkout::php-cart/totals/subtotal.phtml.
+ */
+?>
+<template x-if="segment.code === 'mindzer_giftwrap'">
+    <div :class="wrapperClass">
+        <div x-text="segment.title"></div>
+        <div x-text="hyva.formatPrice(segment.value)" class="justify-self-end"></div>
+    </div>
+</template>

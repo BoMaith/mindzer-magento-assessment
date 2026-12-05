@@ -10,5 +10,11 @@
             "mindzer_gift_message": true,
             "mindzer_gift_wrap": true
         }
+    },
+    "quote_address": {
+        "column": {
+            "mindzer_giftwrap_amount": true,
+            "base_mindzer_giftwrap_amount": true
+        }
     }
 }
