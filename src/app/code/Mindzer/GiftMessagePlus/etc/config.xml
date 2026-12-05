@@ -7,5 +7,10 @@
                 <wrap_fee>10</wrap_fee>
             </general>
         </mindzer_giftmessage>
+        <sales>
+            <totals_sort>
+                <mindzer_giftwrap>35</mindzer_giftwrap>
+            </totals_sort>
+        </sales>
     </default>
 </config>
