@@ -7,7 +7,6 @@ use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Store\Model\StoreManagerInterface;
-use Mindzer\EcoRating\Model\EmissionCalculator;
 
 class EcoRatingCalculator
 {
@@ -15,8 +14,6 @@ class EcoRatingCalculator
     private const DEFAULT_CO2_PER_KG = 6.0;
     private const ECO_COLLECTION_MULTIPLIER = 0.6;
     private const PERFORMANCE_FABRIC_MULTIPLIER = 1.15;
-    private const MIN_CONFIDENCE = 0.5;
-    private const LOW_CONFIDENCE_PENALTY = 1.1;
     private const MATERIAL_CO2_PER_KG = [
         'organic cotton' => 2.0,
         'hemp' => 1.8,
@@ -51,16 +48,13 @@ class EcoRatingCalculator
 
     public $productRepository;
     public $storeManager;
-    public $emissionCalculator;
 
     public function __construct(
         ProductRepositoryInterface $productRepository,
-        StoreManagerInterface $storeManager,
-        EmissionCalculator $emissionCalculator
+        StoreManagerInterface $storeManager
     ) {
         $this->productRepository = $productRepository;
         $this->storeManager = $storeManager;
-        $this->emissionCalculator = $emissionCalculator;
     }
 
     public function calculate(ProductInterface $product): string
@@ -85,11 +79,6 @@ class EcoRatingCalculator
         }
         if ((bool) $product->getData('performance_fabric')) {
             $co2 *= self::PERFORMANCE_FABRIC_MULTIPLIER;
-        }
-
-        $confidence = $this->emissionCalculator->calculate($co2, (string) $product->getSku());
-        if ($confidence < self::MIN_CONFIDENCE) {
-            $co2 *= self::LOW_CONFIDENCE_PENALTY;
         }
 
         foreach (self::THRESHOLDS as $rating => $limit) {
