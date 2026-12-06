@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Mindzer\EcoRating\Model;
 
 use Magento\Catalog\Api\Data\ProductInterface;
-use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Store\Model\StoreManagerInterface;
 
@@ -46,14 +45,11 @@ class EcoRatingCalculator
         'D' => 8.1,
     ];
 
-    public $productRepository;
     public $storeManager;
 
     public function __construct(
-        ProductRepositoryInterface $productRepository,
         StoreManagerInterface $storeManager
     ) {
-        $this->productRepository = $productRepository;
         $this->storeManager = $storeManager;
     }
 
@@ -61,13 +57,16 @@ class EcoRatingCalculator
     {
         $variants = [$product];
         if ($product->getTypeId() === Configurable::TYPE_CODE) {
-            $variants = $product->getTypeInstance()->getUsedProducts($product) ?: [$product];
+            // One query for all variants, loading only what the rating needs.
+            $children = $product->getTypeInstance()->getUsedProductCollection($product)
+                ->setStoreId((int) $this->storeManager->getStore()->getId())
+                ->addAttributeToSelect(['weight', 'material'])
+                ->getItems();
+            $variants = $children ?: [$product];
         }
 
-        $storeId = (int) $this->storeManager->getStore()->getId();
         $scores = [];
         foreach ($variants as $variant) {
-            $variant = $this->productRepository->getById((int) $variant->getId(), false, $storeId, true);
             $materials = $this->getMaterials($variant) ?: $this->getMaterials($product);
             $weight = max((float) $variant->getWeight(), self::MIN_WEIGHT_KG);
             $scores[] = $this->getCo2PerKg($materials) * $weight;

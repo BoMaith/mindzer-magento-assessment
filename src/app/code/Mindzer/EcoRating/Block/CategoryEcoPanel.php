@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Mindzer\EcoRating\Block;
 
-use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
@@ -14,22 +13,25 @@ use Mindzer\EcoRating\Model\EcoRatingCalculator;
 
 class CategoryEcoPanel extends Template
 {
+    /**
+     * Only the attributes the eco rating needs - loaded in one query instead of
+     * loading every product fully through the repository.
+     */
+    private const RATING_ATTRIBUTES = ['name', 'material', 'weight', 'eco_collection', 'performance_fabric'];
+
     public $registry;
     public $collectionFactory;
-    public $productRepository;
     public $calculator;
 
     public function __construct(
         Context $context,
         Registry $registry,
         CollectionFactory $collectionFactory,
-        ProductRepositoryInterface $productRepository,
         EcoRatingCalculator $calculator,
         array $data = []
     ) {
         $this->registry = $registry;
         $this->collectionFactory = $collectionFactory;
-        $this->productRepository = $productRepository;
         $this->calculator = $calculator;
         parent::__construct($context, $data);
     }
@@ -41,6 +43,8 @@ class CategoryEcoPanel extends Template
             return [];
         }
 
+        $storeId = (int) $this->_storeManager->getStore()->getId();
+
         $collection = $this->collectionFactory->create();
         $collection->addCategoryFilter($category)
             ->addStoreFilter()
@@ -51,10 +55,24 @@ class CategoryEcoPanel extends Template
             ]])
             ->setOrder('entity_id', 'ASC');
 
-        $storeId = (int) $this->_storeManager->getStore()->getId();
+        // Same IDs, same order as before.
+        $ids = $collection->getAllIds();
+        if (!$ids) {
+            return [];
+        }
+
+        // One query for all products, with only the attributes we need.
+        $products = $this->collectionFactory->create()
+            ->setStoreId($storeId)
+            ->addIdFilter($ids)
+            ->addAttributeToSelect(self::RATING_ATTRIBUTES);
+
         $ratings = [];
-        foreach ($collection->getAllIds() as $productId) {
-            $product = $this->productRepository->getById((int) $productId, false, $storeId, true);
+        foreach ($ids as $productId) {
+            $product = $products->getItemById((int) $productId);
+            if (!$product) {
+                continue;
+            }
             $ratings[] = [
                 'name' => (string) $product->getName(),
                 'rating' => $this->calculator->calculate($product),
